@@ -34,18 +34,59 @@ jobs:
 
       - name: Настройка Android SDK и лицензий
         uses: android-actions/setup-android@v4
+        with:
+          packages: ''
 
       - name: Установка пакетов Android SDK 37 (для Capacitor 9 / AGP 9)
+        shell: bash
         run: |
-          SDKMANAGER="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ] && [ -n "$SDK_ROOT" ]; then
+            for candidate in \
+              "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+              "$SDK_ROOT/cmdline-tools/bin/sdkmanager"; do
+              if [ -x "$candidate" ]; then
+                SDKMANAGER="$candidate"
+                break
+              fi
+            done
+          fi
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager не найден (ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-}, ANDROID_HOME=${ANDROID_HOME:-})"
+            exit 1
+          fi
+          echo "Используется sdkmanager: $SDKMANAGER"
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platform-tools" "build-tools;37.0.0"
-          "$SDKMANAGER" "platforms;android-37" || "$SDKMANAGER" "platforms;android-37.0"
+          set -o pipefail
+
+          "$SDKMANAGER" --install "platform-tools"
+          "$SDKMANAGER" --install "platforms;android-37" || "$SDKMANAGER" --install "platforms;android-37.0" || {
+            echo "::warning::Прямая установка platforms;android-37 не удалась, проверяю доступные версии:"
+            "$SDKMANAGER" --list | grep -E "platforms;android-3[67]" || true
+          }
+          "$SDKMANAGER" --install "build-tools;37.0.0" || {
+            LATEST_BT="$("$SDKMANAGER" --list | grep -oE 'build-tools;37\.[^[:space:]]*' | sort -V | tail -n 1 || true)"
+            if [ -n "$LATEST_BT" ]; then
+              echo "Устанавливаю $LATEST_BT"
+              "$SDKMANAGER" --install "$LATEST_BT" || true
+            else
+              echo "::warning::build-tools;37.x не найден, AGP подберёт подходящую версию автоматически."
+            fi
+          }
+
+          if [ -n "$SDK_ROOT" ] && [ -d "$SDK_ROOT/platforms/android-37.0" ] && [ ! -e "$SDK_ROOT/platforms/android-37" ]; then
+            ln -s "$SDK_ROOT/platforms/android-37.0" "$SDK_ROOT/platforms/android-37"
+            echo "Создан симлинк android-37 -> android-37.0"
+          fi
 
       - name: Установка зависимостей
-        run: npm install --no-audit --no-fund
+        shell: bash
+        run: npm install --no-audit --no-fund --legacy-peer-deps
 
       - name: Проверка TypeScript и продакшн-сборка веб-приложения
+        shell: bash
         env:
           NODE_ENV: production
         run: |
@@ -53,13 +94,16 @@ jobs:
           npm run build
 
       - name: Инициализация и синхронизация Capacitor Android
+        shell: bash
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
           fi
           npx cap sync android
+          npx cap doctor || true
 
       - name: Сборка debug APK
+        shell: bash
         working-directory: android
         run: |
           chmod +x gradlew
