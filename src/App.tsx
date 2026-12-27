@@ -1,13 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { AssemblySidebar } from './components/AssemblySidebar';
-import { DiagnosticsView } from './components/DiagnosticsView';
-import { HoseCalculatorModal } from './components/HoseCalculatorModal';
 import {
   HoseInspectorPanel,
   type HoseStatus,
 } from './components/HoseInspectorPanel';
 import { InteractiveDiagramView } from './components/InteractiveDiagramView';
-import { SpecsView } from './components/SpecsView';
 import { DIAGRAM_HOSE_MAP } from './data/diagramCoords';
 import {
   HOSE_MAP,
@@ -16,6 +13,22 @@ import {
   type VacuumHose,
 } from './data/ga16dsData';
 import { playSnapSound } from './utils/audio';
+
+const DiagnosticsView = lazy(() =>
+  import('./components/DiagnosticsView').then((m) => ({ default: m.DiagnosticsView })),
+);
+const SpecsView = lazy(() =>
+  import('./components/SpecsView').then((m) => ({ default: m.SpecsView })),
+);
+const HoseCalculatorModal = lazy(() =>
+  import('./components/HoseCalculatorModal').then((m) => ({ default: m.HoseCalculatorModal })),
+);
+
+const ViewFallback = () => (
+  <div className="flex h-full items-center justify-center bg-[#F5F6F8] text-xs font-semibold text-[#64748B]">
+    Загрузка…
+  </div>
+);
 
 type TabId = 'diagram' | 'assembly' | 'diagnostics' | 'specs';
 
@@ -278,25 +291,34 @@ export default function App() {
         )}
 
         {activeTab === 'diagnostics' && (
-          <DiagnosticsView
-            hoseStatuses={hoseStatuses}
-            hoseNotes={hoseNotes}
-            onSetHoseStatus={handleSetHoseStatus}
-            onSetHoseNote={handleSetHoseNote}
-            onResetChecklist={handleResetChecklist}
-            onJumpTo3D={handleJumpToDiagram}
-            onJumpTo2D={handleJumpToDiagram}
-          />
+          <Suspense fallback={<ViewFallback />}>
+            <DiagnosticsView
+              hoseStatuses={hoseStatuses}
+              hoseNotes={hoseNotes}
+              onSetHoseStatus={handleSetHoseStatus}
+              onSetHoseNote={handleSetHoseNote}
+              onResetChecklist={handleResetChecklist}
+              onJumpToDiagram={handleJumpToDiagram}
+            />
+          </Suspense>
         )}
 
-        {activeTab === 'specs' && <SpecsView />}
+        {activeTab === 'specs' && (
+          <Suspense fallback={<ViewFallback />}>
+            <SpecsView />
+          </Suspense>
+        )}
       </main>
 
-      <HoseCalculatorModal
-        open={calcOpen}
-        hoseStatuses={hoseStatuses}
-        onClose={() => setCalcOpen(false)}
-      />
+      {calcOpen && (
+        <Suspense fallback={null}>
+          <HoseCalculatorModal
+            open={calcOpen}
+            hoseStatuses={hoseStatuses}
+            onClose={() => setCalcOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

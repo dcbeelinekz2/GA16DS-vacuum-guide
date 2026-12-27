@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -11,7 +11,10 @@ import {
   XCircle,
 } from 'lucide-react';
 import { GLOSSARY, SPEC_GROUPS } from '../data/ga16dsData';
-import { CarbExplodedView } from './CarbExplodedView';
+
+const CarbExplodedView = lazy(() =>
+  import('./CarbExplodedView').then((m) => ({ default: m.CarbExplodedView })),
+);
 
 type SpecsTab = 'specs' | 'teardown' | 'maintenance' | 'delete_eco' | 'hose_guide' | 'upgrades' | 'glossary';
 
@@ -404,7 +407,11 @@ export const SpecsView: React.FC = () => {
         )}
 
         {/* SUB-TAB 2: Exploded-view diagram & teardown guide */}
-        {subTab === 'teardown' && <CarbExplodedView />}
+        {subTab === 'teardown' && (
+          <Suspense fallback={<div className="rounded-xl border border-[#DCE1E8] bg-white p-6 text-center text-xs font-semibold text-[#64748B]">Загрузка схемы…</div>}>
+            <CarbExplodedView />
+          </Suspense>
+        )}
 
         {/* SUB-TAB 3: Step-by-step Maintenance */}
         {subTab === 'maintenance' && (

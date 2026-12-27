@@ -5,14 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build",
+    "build": "vite build --mode production",
     "preview": "vite preview",
     "clean": "rm -rf dist android release-apk server.js",
     "lint": "tsc --noEmit",
-    "cap:sync": "npm run build && npx cap sync android",
+    "cap:sync": "NODE_ENV=production npm run build && npx cap sync android",
     "android:init": "npx cap add android && npm run cap:sync",
     "android:open": "npx cap open android",
-    "apk:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug"
+    "apk:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug --no-daemon"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",

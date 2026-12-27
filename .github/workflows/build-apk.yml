@@ -7,10 +7,15 @@ on:
       - master
   workflow_dispatch:
 
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-apk:
     name: Сборка Android APK (Capacitor)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Скачивание репозитория
@@ -21,19 +26,29 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Настройка Java 21 (JDK)
+      - name: Настройка Java 21 (JDK) и кеша Gradle
         uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '21'
+          cache: 'gradle'
 
       - name: Настройка Android SDK и лицензий
         uses: android-actions/setup-android@v4
 
-      - name: Установка зависимостей
-        run: npm install
+      - name: Установка пакетов Android SDK 37 (для Capacitor 9 / AGP 9)
+        run: |
+          SDKMANAGER="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "build-tools;37.0.0"
+          "$SDKMANAGER" "platforms;android-37" || "$SDKMANAGER" "platforms;android-37.0"
 
-      - name: Проверка TypeScript и сборка веб-приложения
+      - name: Установка зависимостей
+        run: npm install --no-audit --no-fund
+
+      - name: Проверка TypeScript и продакшн-сборка веб-приложения
+        env:
+          NODE_ENV: production
         run: |
           npm run lint
           npm run build
@@ -49,16 +64,24 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx2048m -Dfile.encoding=UTF-8"
 
-      - name: Копирование APK с понятным именем
+      - name: Проверка и подготовка APK-файла
         run: |
+          APK_SRC="android/app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_SRC" ]; then
+            echo "::error::APK файл не найден по пути $APK_SRC"
+            find android/app/build/outputs -maxdepth 4 2>/dev/null || true
+            exit 1
+          fi
           mkdir -p release-apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/Primera-GA16DS-debug.apk
+          cp "$APK_SRC" release-apk/Primera-GA16DS-debug.apk
+          ls -lh release-apk/Primera-GA16DS-debug.apk
 
       - name: Публикация APK в Artifacts
         uses: actions/upload-artifact@v7
         with:
           name: Primera-GA16DS-Android-APK
           path: release-apk/Primera-GA16DS-debug.apk
+          if-no-files-found: error
           retention-days: 30

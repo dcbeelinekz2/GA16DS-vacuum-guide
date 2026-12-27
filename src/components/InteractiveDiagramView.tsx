@@ -55,6 +55,7 @@ export const InteractiveDiagramView: React.FC<InteractiveDiagramViewProps> = ({
   const [showHotspots, setShowHotspots] = useState(false);
   const [scale, setScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
   const [firstTap, setFirstTap] = useState<'start' | 'end' | null>(null);
   const [wrongFlash, setWrongFlash] = useState(false);
 
@@ -165,6 +166,7 @@ export const InteractiveDiagramView: React.FC<InteractiveDiagramViewProps> = ({
     const dy = e.clientY - dragRef.current.startY;
     if (Math.hypot(dx, dy) > 5) dragRef.current.moved = true;
     if (scale > 1.02 && dragRef.current.moved) {
+      if (!isDragging) setIsDragging(true);
       const maxX = 420 * (scale - 1);
       const maxY = 260 * (scale - 1);
       setPan({
@@ -179,6 +181,7 @@ export const InteractiveDiagramView: React.FC<InteractiveDiagramViewProps> = ({
     if (activeTouchesRef.current.size < 2) pinchRef.current = null;
     if (dragRef.current.pointerId === e.pointerId) {
       dragRef.current.active = false;
+      setIsDragging(false);
     }
   };
 
@@ -367,7 +370,8 @@ export const InteractiveDiagramView: React.FC<InteractiveDiagramViewProps> = ({
           style={{
             transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${scale})`,
             transformOrigin: 'center center',
-            transition: dragRef.current.active ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+            willChange: 'transform',
+            transition: isDragging ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         >
           {/* Base Layer: exact Nissan FAST factory diagram attached by user */}

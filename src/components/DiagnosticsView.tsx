@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
-  Box,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Crosshair,
   RotateCcw,
   Wrench,
 } from 'lucide-react';
@@ -22,8 +22,7 @@ interface DiagnosticsViewProps {
   onSetHoseStatus: (id: string, status: HoseStatus) => void;
   onSetHoseNote: (id: string, note: string) => void;
   onResetChecklist: () => void;
-  onJumpTo3D: (hose: VacuumHose) => void;
-  onJumpTo2D: (hose: VacuumHose) => void;
+  onJumpToDiagram: (hose: VacuumHose) => void;
 }
 
 const LEAK_TEST_METHODS = [
@@ -51,8 +50,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
   onSetHoseStatus,
   onSetHoseNote,
   onResetChecklist,
-  onJumpTo3D,
-  onJumpTo2D,
+  onJumpToDiagram,
 }) => {
   const [selectedSymptomId, setSelectedSymptomId] = useState<string>(SYMPTOM_CASES[0].id);
   const [openGuideIdx, setOpenGuideIdx] = useState<number | null>(0);
@@ -176,10 +174,10 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                         <div className="flex flex-wrap items-center gap-2 pt-0.5">
                           <button
                             type="button"
-                            onClick={() => onJumpTo2D(hose)}
+                            onClick={() => onJumpToDiagram(hose)}
                             className="inline-flex items-center gap-1.5 rounded-md bg-[#14181F] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#27303F]"
                           >
-                            <Box className="h-3.5 w-3.5" />
+                            <Crosshair className="h-3.5 w-3.5" />
                             Показать на схеме U223A
                           </button>
                           <span className="ml-auto font-mono text-xs tabular-nums text-[#64748B]">
@@ -338,7 +336,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                         <td className="px-4 py-3 text-right">
                           <button
                             type="button"
-                            onClick={() => onJumpTo3D(h)}
+                            onClick={() => onJumpToDiagram(h)}
                             className="inline-flex items-center gap-1 rounded-md border border-[#DCE1E8] bg-white px-2.5 py-1 text-xs font-semibold text-[#14181F] hover:bg-[#F1F3F6]"
                           >
                             Схема

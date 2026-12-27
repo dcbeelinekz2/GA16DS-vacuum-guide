@@ -2,7 +2,6 @@ import React from 'react';
 import {
   AlertTriangle,
   ArrowRight,
-  Box,
   CheckCircle2,
   ChevronLeft,
   Info,
@@ -14,7 +13,6 @@ import {
   SUBSYSTEMS,
   VACUUM_HOSES,
   type SubsystemId,
-  type VacuumHose,
 } from '../data/ga16dsData';
 
 export type HoseStatus = 'unknown' | 'ok' | 'replace' | 'plugged';
@@ -28,8 +26,6 @@ interface HoseInspectorPanelProps {
   onSelectComponent: (id: string | null) => void;
   onChangeSubsystem: (sub: SubsystemId | 'all') => void;
   onSetHoseStatus: (id: string, status: HoseStatus) => void;
-  onFocusIn3D?: (hose: VacuumHose) => void;
-  showFocus3DButton?: boolean;
 }
 
 const STATUS_OPTIONS: { value: HoseStatus; label: string }[] = [
@@ -48,8 +44,6 @@ export const HoseInspectorPanel: React.FC<HoseInspectorPanelProps> = ({
   onSelectComponent,
   onChangeSubsystem,
   onSetHoseStatus,
-  onFocusIn3D,
-  showFocus3DButton = false,
 }) => {
   const selectedHose = selectedHoseId ? HOSE_MAP[selectedHoseId] : null;
   const selectedComponent = selectedComponentId ? ENGINE_COMPONENTS[selectedComponentId] : null;
@@ -95,17 +89,6 @@ export const HoseInspectorPanel: React.FC<HoseInspectorPanelProps> = ({
             </div>
             <h2 className="text-lg leading-snug font-bold text-[#14181F]">{selectedHose.name}</h2>
           </div>
-
-          {showFocus3DButton && onFocusIn3D && (
-            <button
-              type="button"
-              onClick={() => onFocusIn3D(selectedHose)}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#14181F] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#27303F]"
-            >
-              <Box className="h-4 w-4" />
-              Подсветить эту трубку в 3D
-            </button>
-          )}
 
           {/* Connection route */}
           <div className="space-y-2 border-y border-[#E2E6EC] py-4">
