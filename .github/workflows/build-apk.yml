@@ -26,12 +26,11 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Настройка Java 21 (JDK) и кеша Gradle
+      - name: Настройка Java 21 (JDK)
         uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '21'
-          cache: 'gradle'
 
       - name: Настройка Android SDK и лицензий
         uses: android-actions/setup-android@v4
