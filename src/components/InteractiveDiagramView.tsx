@@ -51,7 +51,8 @@ export const InteractiveDiagramView: React.FC<InteractiveDiagramViewProps> = ({
 }) => {
   const [hoveredHoseId, setHoveredHoseId] = useState<string | null>(null);
   const [showOverlay, setShowOverlay] = useState(true);
-  const [showHotspots, setShowHotspots] = useState(true);
+  const [showPartBoxes, setShowPartBoxes] = useState(true);
+  const [showHotspots, setShowHotspots] = useState(false);
   const [scale, setScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [firstTap, setFirstTap] = useState<'start' | 'end' | null>(null);
@@ -278,24 +279,36 @@ export const InteractiveDiagramView: React.FC<InteractiveDiagramViewProps> = ({
             <>
               <button
                 type="button"
+                onClick={() => setShowPartBoxes((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs font-semibold transition-colors ${
+                  showPartBoxes
+                    ? 'border-[#14181F] bg-[#14181F] text-white'
+                    : 'border-[#DCE1E8] bg-white text-[#4B5563] hover:bg-[#F6F8FB]'
+                }`}
+                title="Подсвечивать области номеров запчастей"
+              >
+                Номера
+              </button>
+              <button
+                type="button"
                 onClick={() => setShowOverlay((v) => !v)}
                 className={`inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs font-semibold transition-colors ${
                   showOverlay
                     ? 'border-[#DCE1E8] bg-white text-[#14181F] hover:bg-[#F6F8FB]'
-                    : 'border-[#14181F] bg-[#14181F] text-white'
+                    : 'border-[#E2E6EC] bg-[#F5F6F8] text-[#64748B]'
                 }`}
-                title="Показать или скрыть цветную подсветку шлангов"
+                title="Показать или скрыть подсветку шлангов"
               >
                 {showOverlay ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                <span className="hidden sm:inline">{showOverlay ? 'Линии' : 'Чистое фото'}</span>
+                <span className="hidden sm:inline">{showOverlay ? 'Шланги' : 'Без линий'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowHotspots((v) => !v)}
                 className={`hidden items-center gap-1 rounded-md border px-2 py-1.5 text-xs font-semibold transition-colors sm:inline-flex ${
                   showHotspots
-                    ? 'border-[#DCE1E8] bg-white text-[#14181F] hover:bg-[#F6F8FB]'
-                    : 'border-[#E2E6EC] bg-[#F5F6F8] text-[#64748B]'
+                    ? 'border-[#14181F] bg-[#14181F] text-white'
+                    : 'border-[#E2E6EC] bg-[#F5F6F8] text-[#64748B] hover:text-[#14181F]'
                 }`}
                 title="Подписи узлов"
               >
@@ -372,14 +385,14 @@ export const InteractiveDiagramView: React.FC<InteractiveDiagramViewProps> = ({
             role="img"
             aria-label="Интерактивный слой схемы U223A 0003"
           >
-            {/* Light dimming layer when one hose is selected so it pops unmistakably */}
-            {mode === 'explore' && showOverlay && selectedHoseId && selectedPath && (
+            {/* Light dimming layer when one hose is selected so its part number and hose pop clearly */}
+            {mode === 'explore' && (showOverlay || showPartBoxes) && selectedHoseId && selectedPath && (
               <rect
                 x="0"
                 y="0"
                 width={DIAGRAM_WIDTH}
                 height={DIAGRAM_HEIGHT}
-                fill="rgba(15, 23, 42, 0.22)"
+                fill="rgba(15, 23, 42, 0.24)"
                 className="pointer-events-auto"
                 onClick={() => {
                   if (!dragRef.current.moved) onSelectHose(null);
@@ -415,8 +428,8 @@ export const InteractiveDiagramView: React.FC<InteractiveDiagramViewProps> = ({
                 </g>
               ))}
 
-            {/* All 18 hoses directly tracing the real drawing */}
-            {showOverlay &&
+            {/* All 18 hoses: subtle path + exact part number highlight box */}
+            {(showOverlay || showPartBoxes || mode === 'assembly') &&
               DIAGRAM_HOSE_PATHS.map((hp) => {
                 const hose = HOSE_MAP[hp.hoseId];
                 if (!hose) return null;
@@ -431,29 +444,53 @@ export const InteractiveDiagramView: React.FC<InteractiveDiagramViewProps> = ({
                   if (!isAssembled && hose.id !== activeAssemblyHoseId) return null;
                   if (isAssembled) {
                     return (
-                      <path
-                        key={hp.hoseId}
-                        d={hp.d}
-                        fill="none"
-                        stroke={hose.color}
-                        strokeWidth={5.5}
-                        strokeLinecap="round"
-                        strokeOpacity={0.9}
-                      />
+                      <g key={hp.hoseId}>
+                        <rect
+                          x={hp.labelBox.x}
+                          y={hp.labelBox.y}
+                          width={hp.labelBox.w}
+                          height={hp.labelBox.h}
+                          rx="4"
+                          fill={hose.color}
+                          fillOpacity={0.2}
+                          stroke={hose.color}
+                          strokeWidth="1.5"
+                        />
+                        <path
+                          d={hp.d}
+                          fill="none"
+                          stroke={hose.color}
+                          strokeWidth={5}
+                          strokeLinecap="round"
+                          strokeOpacity={0.9}
+                        />
+                      </g>
                     );
                   }
                   if (assemblyHintShown && hose.id === activeAssemblyHoseId) {
                     return (
-                      <path
-                        key={hp.hoseId}
-                        d={hp.d}
-                        fill="none"
-                        stroke="#2563EB"
-                        strokeWidth={6}
-                        strokeDasharray="7 5"
-                        strokeLinecap="round"
-                        className="animate-vacuum-flow"
-                      />
+                      <g key={hp.hoseId}>
+                        <rect
+                          x={hp.labelBox.x}
+                          y={hp.labelBox.y}
+                          width={hp.labelBox.w}
+                          height={hp.labelBox.h}
+                          rx="4"
+                          fill="#2563EB"
+                          fillOpacity={0.24}
+                          stroke="#2563EB"
+                          strokeWidth="2"
+                        />
+                        <path
+                          d={hp.d}
+                          fill="none"
+                          stroke="#2563EB"
+                          strokeWidth={5.5}
+                          strokeDasharray="7 5"
+                          strokeLinecap="round"
+                          className="animate-vacuum-flow"
+                        />
+                      </g>
                     );
                   }
                   return null;
@@ -462,13 +499,13 @@ export const InteractiveDiagramView: React.FC<InteractiveDiagramViewProps> = ({
                 const dimmed =
                   !matchesSub ||
                   (selectedHoseId !== null && !isSelected && !isHovered);
-                const baseStroke = hose.innerDiameterMm >= 6 ? 5 : 3.8;
+                const baseStroke = hose.innerDiameterMm >= 6 ? 4.5 : 3.2;
                 const strokeW = isSelected
-                  ? baseStroke + 4.5
+                  ? baseStroke + 3.6
                   : isHovered
-                    ? baseStroke + 2.5
+                    ? baseStroke + 2
                     : hose.userHighlighted
-                      ? baseStroke + 1.4
+                      ? baseStroke + 1
                       : baseStroke;
 
                 return (
@@ -483,86 +520,120 @@ export const InteractiveDiagramView: React.FC<InteractiveDiagramViewProps> = ({
                     onMouseEnter={() => setHoveredHoseId(hose.id)}
                     onMouseLeave={() => setHoveredHoseId(null)}
                     style={{
-                      opacity: dimmed ? 0.14 : isSelected || isHovered ? 1 : 0.74,
+                      opacity: dimmed ? 0.14 : 1,
                       transition: 'opacity 160ms ease',
                     }}
                   >
-                    {/* Wide invisible touch target for effortless finger tap */}
-                    <path
-                      d={hp.d}
-                      fill="none"
-                      stroke="transparent"
-                      strokeWidth={18}
-                      strokeLinecap="round"
-                    />
-                    {/* Halo under selected/hovered/yellow hose */}
-                    {(isSelected || isHovered || hose.userHighlighted) && (
-                      <path
-                        d={hp.d}
-                        fill="none"
-                        stroke={isSelected ? '#FFFFFF' : hose.color}
-                        strokeOpacity={isSelected ? 0.92 : 0.35}
-                        strokeWidth={strokeW + (isSelected ? 6 : 8)}
-                        strokeLinecap="round"
-                      />
+                    {/* Colored hose line */}
+                    {showOverlay && (
+                      <>
+                        {/* Wide invisible touch target for effortless finger tap */}
+                        <path
+                          d={hp.d}
+                          fill="none"
+                          stroke="transparent"
+                          strokeWidth={16}
+                          strokeLinecap="round"
+                        />
+                        {(isSelected || isHovered || hose.userHighlighted) && (
+                          <path
+                            d={hp.d}
+                            fill="none"
+                            stroke={isSelected ? '#FFFFFF' : hose.color}
+                            strokeOpacity={isSelected ? 0.94 : 0.28}
+                            strokeWidth={strokeW + (isSelected ? 5 : 6)}
+                            strokeLinecap="round"
+                          />
+                        )}
+                        <path
+                          d={hp.d}
+                          fill="none"
+                          stroke={hose.color}
+                          strokeOpacity={isSelected || isHovered ? 1 : hose.userHighlighted ? 0.72 : 0.42}
+                          strokeWidth={strokeW}
+                          strokeLinecap="round"
+                        />
+                        {isSelected && (
+                          <path
+                            d={hp.d}
+                            fill="none"
+                            stroke="#FFFFFF"
+                            strokeWidth={2}
+                            strokeDasharray="6 6"
+                            strokeLinecap="round"
+                            className="animate-vacuum-flow"
+                          />
+                        )}
+                      </>
                     )}
-                    {/* Colored hose highlight */}
-                    <path
-                      d={hp.d}
-                      fill="none"
-                      stroke={hose.color}
-                      strokeWidth={strokeW}
-                      strokeLinecap="round"
-                    />
-                    {/* Animated flow indicator on selected hose */}
-                    {isSelected && (
-                      <path
-                        d={hp.d}
-                        fill="none"
-                        stroke="#FFFFFF"
-                        strokeWidth={2.4}
-                        strokeDasharray="7 7"
-                        strokeLinecap="round"
-                        className="animate-vacuum-flow"
-                      />
+
+                    {/* Part number highlighter box — tap directly on the catalog code */}
+                    {showPartBoxes && (
+                      <g>
+                        <rect
+                          x={hp.labelBox.x - 2}
+                          y={hp.labelBox.y - 2}
+                          width={hp.labelBox.w + 4}
+                          height={hp.labelBox.h + 4}
+                          rx="5"
+                          fill={hose.color}
+                          fillOpacity={isSelected ? 0.34 : isHovered ? 0.26 : 0.11}
+                          stroke={isSelected ? '#FFFFFF' : hose.color}
+                          strokeOpacity={isSelected ? 0.95 : isHovered ? 0.9 : 0.55}
+                          strokeWidth={isSelected ? 3.5 : isHovered ? 2.2 : 1.3}
+                        />
+                        {isSelected && (
+                          <rect
+                            x={hp.labelBox.x - 2}
+                            y={hp.labelBox.y - 2}
+                            width={hp.labelBox.w + 4}
+                            height={hp.labelBox.h + 4}
+                            rx="5"
+                            fill="none"
+                            stroke={hose.color}
+                            strokeWidth="2.4"
+                          />
+                        )}
+                        {(isSelected || isHovered) && (
+                          <g transform={`translate(${hp.labelBox.x + 18}, ${Math.max(11, hp.labelBox.y - 10)})`}>
+                            <rect
+                              x="-20"
+                              y="-8"
+                              width="40"
+                              height="14"
+                              rx="3"
+                              fill="#14181F"
+                            />
+                            <text
+                              y="2"
+                              textAnchor="middle"
+                              className="fill-white font-mono text-[8.5px] font-bold"
+                            >
+                              {hose.code}
+                            </text>
+                          </g>
+                        )}
+                      </g>
                     )}
-                    {/* Endpoint dots + label on selected or hovered hose */}
-                    {(isSelected || isHovered) && (
+
+                    {/* Endpoint markers on selected/hovered hose */}
+                    {showOverlay && (isSelected || isHovered) && (
                       <>
                         <g transform={`translate(${hp.start[0]}, ${hp.start[1]})`}>
-                          <circle r={isSelected ? 8.5 : 5} fill="#14181F" stroke="#FFFFFF" strokeWidth="2" />
+                          <circle r={isSelected ? 7.5 : 4.5} fill="#14181F" stroke="#FFFFFF" strokeWidth="1.8" />
                           {isSelected && (
-                            <text y="3.5" textAnchor="middle" className="fill-white font-mono text-[9px] font-bold">
+                            <text y="3" textAnchor="middle" className="fill-white font-mono text-[8.5px] font-bold">
                               A
                             </text>
                           )}
                         </g>
                         <g transform={`translate(${hp.end[0]}, ${hp.end[1]})`}>
-                          <circle r={isSelected ? 8.5 : 5} fill={hose.color} stroke="#FFFFFF" strokeWidth="2" />
+                          <circle r={isSelected ? 7.5 : 4.5} fill={hose.color} stroke="#FFFFFF" strokeWidth="1.8" />
                           {isSelected && (
-                            <text y="3.5" textAnchor="middle" className="fill-white font-mono text-[9px] font-bold">
+                            <text y="3" textAnchor="middle" className="fill-white font-mono text-[8.5px] font-bold">
                               B
                             </text>
                           )}
-                        </g>
-                        <g transform={`translate(${hp.labelPos[0]}, ${hp.labelPos[1] - 12})`}>
-                          <rect
-                            x="-36"
-                            y="-10"
-                            width="72"
-                            height="18"
-                            rx="4"
-                            fill="#14181F"
-                            stroke="#FFFFFF"
-                            strokeWidth="1.2"
-                          />
-                          <text
-                            y="2.5"
-                            textAnchor="middle"
-                            className="fill-white font-mono text-[9px] font-bold"
-                          >
-                            {hose.code} · {hose.lengthCm * 10}мм
-                          </text>
                         </g>
                       </>
                     )}
@@ -654,7 +725,7 @@ export const InteractiveDiagramView: React.FC<InteractiveDiagramViewProps> = ({
           })}
         </div>
         <span className="hidden text-[11px] text-[#64748B] md:inline">
-          Нажмите любой шланг на фото · Колесо мыши или два пальца — масштаб
+          Нажмите на номер запчасти или сам шланг · Колесо мыши или два пальца — масштаб
         </span>
       </div>
     </div>
