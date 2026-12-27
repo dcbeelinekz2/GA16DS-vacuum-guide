@@ -7,9 +7,11 @@ import {
   Info,
   Wrench,
 } from 'lucide-react';
+import { SCHEMAS, type SchemaId } from '../data/diagramCoords';
 import { ENGINE_COMPONENTS, PORT_ANCHORS } from '../data/engineCoords';
 import {
   HOSE_MAP,
+  HOSE_SCHEMAS,
   SUBSYSTEMS,
   VACUUM_HOSES,
   type SubsystemId,
@@ -21,10 +23,12 @@ interface HoseInspectorPanelProps {
   selectedHoseId: string | null;
   selectedComponentId: string | null;
   activeSubsystem: SubsystemId | 'all';
+  activeSchema: SchemaId;
   hoseStatuses: Record<string, HoseStatus>;
   onSelectHose: (id: string | null) => void;
   onSelectComponent: (id: string | null) => void;
   onChangeSubsystem: (sub: SubsystemId | 'all') => void;
+  onJumpToSchema: (schema: SchemaId) => void;
   onSetHoseStatus: (id: string, status: HoseStatus) => void;
 }
 
@@ -39,10 +43,12 @@ export const HoseInspectorPanel: React.FC<HoseInspectorPanelProps> = ({
   selectedHoseId,
   selectedComponentId,
   activeSubsystem,
+  activeSchema,
   hoseStatuses,
   onSelectHose,
   onSelectComponent,
   onChangeSubsystem,
+  onJumpToSchema,
   onSetHoseStatus,
 }) => {
   const selectedHose = selectedHoseId ? HOSE_MAP[selectedHoseId] : null;
@@ -88,6 +94,28 @@ export const HoseInspectorPanel: React.FC<HoseInspectorPanelProps> = ({
               <span className="font-medium text-[#14181F]">{selectedHose.importanceLabel}</span>
             </div>
             <h2 className="text-lg leading-snug font-bold text-[#14181F]">{selectedHose.name}</h2>
+            {(HOSE_SCHEMAS[selectedHose.id] ?? []).length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-[11px] font-medium text-[#64748B]">На схемах:</span>
+                {(HOSE_SCHEMAS[selectedHose.id] ?? []).map((sid) => {
+                  const isCurr = activeSchema === sid;
+                  return (
+                    <button
+                      key={sid}
+                      type="button"
+                      onClick={() => onJumpToSchema(sid)}
+                      className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                        isCurr
+                          ? 'border-[#14181F] bg-[#14181F] text-white'
+                          : 'border-[#DCE1E8] bg-[#F8FAFC] text-[#2563EB] hover:bg-[#EFF6FF]'
+                      }`}
+                    >
+                      {SCHEMAS[sid].shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Connection route */}
@@ -272,10 +300,10 @@ export const HoseInspectorPanel: React.FC<HoseInspectorPanelProps> = ({
     <div className="panel-scroll flex h-full flex-col overflow-y-auto bg-white">
       <div className="border-b border-[#E2E6EC] px-5 py-4">
         <h2 className="text-base font-bold text-[#14181F]">
-          Схема U223A 0003 ({VACUUM_HOSES.length} трубок)
+          Единая база ({VACUUM_HOSES.length} линий)
         </h2>
         <p className="mt-1 text-xs text-[#64748B]">
-          Включая все 4 трубки адсорбера 14950 и жёлтую ветку Boost Sensor / 14958Q.
+          Сверено по всем 3 схемам: FAST U223A, общей цветной GIW и ECCS+EGR.
         </p>
         {(checkedCount > 0 || replaceCount > 0) && (
           <p className="mt-2 text-xs text-[#4B5563] tabular-nums">

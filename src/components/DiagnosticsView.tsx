@@ -178,7 +178,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                             className="inline-flex items-center gap-1.5 rounded-md bg-[#14181F] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#27303F]"
                           >
                             <Crosshair className="h-3.5 w-3.5" />
-                            Показать на схеме U223A
+                            Показать на схеме
                           </button>
                           <span className="ml-auto font-mono text-xs tabular-nums text-[#64748B]">
                             Ø {hose.innerDiameterMm} мм · {hose.lengthCm * 10} мм

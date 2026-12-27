@@ -35,6 +35,7 @@ export const HoseCalculatorModal: React.FC<HoseCalculatorModalProps> = ({
     let tees = 0;
 
     list.forEach((h) => {
+      if (h.id === 'T_AIV_AIR') return; // Thick corrugated air duct to exhaust, not a vacuum rubber hose
       byDia[h.innerDiameterMm].cm += h.lengthCm;
       byDia[h.innerDiameterMm].hoses.push(h.oemCode);
       clamps += h.clampCount;
@@ -80,14 +81,14 @@ export const HoseCalculatorModal: React.FC<HoseCalculatorModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="safe-top safe-bottom fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="calc-title"
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-[#DCE1E8] bg-white shadow-2xl"
+        className="panel-scroll max-h-[88dvh] w-full max-w-xl overflow-y-auto rounded-xl border border-[#DCE1E8] bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[#E2E6EC] px-6 py-4">

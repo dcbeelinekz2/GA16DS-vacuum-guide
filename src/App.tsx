@@ -1,13 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { BookOpen, Calculator, Layers, Puzzle, Stethoscope } from 'lucide-react';
 import { AssemblySidebar } from './components/AssemblySidebar';
 import {
   HoseInspectorPanel,
   type HoseStatus,
 } from './components/HoseInspectorPanel';
 import { InteractiveDiagramView } from './components/InteractiveDiagramView';
-import { DIAGRAM_HOSE_MAP } from './data/diagramCoords';
+import { DIAGRAM_HOSE_MAP, type SchemaId } from './data/diagramCoords';
 import {
   HOSE_MAP,
+  HOSE_SCHEMAS,
   VACUUM_HOSES,
   type SubsystemId,
   type VacuumHose,
@@ -38,11 +40,11 @@ const STORAGE_ASSEMBLY = 'ga16ds_assembly_u223_v1';
 
 const DIAGRAM_HOSES = VACUUM_HOSES.filter((h) => Boolean(DIAGRAM_HOSE_MAP[h.id]));
 
-const NAV_ITEMS: { id: TabId; label: string }[] = [
-  { id: 'diagram', label: 'Схема U223A' },
-  { id: 'assembly', label: 'Проверка сборки' },
-  { id: 'diagnostics', label: 'Диагностика' },
-  { id: 'specs', label: 'Карбюратор и тюнинг' },
+const NAV_ITEMS: { id: TabId; label: string; mobileLabel: string; icon: typeof Layers }[] = [
+  { id: 'diagram', label: 'Схемы (3)', mobileLabel: 'Схемы', icon: Layers },
+  { id: 'assembly', label: 'Проверка сборки', mobileLabel: 'Сборка', icon: Puzzle },
+  { id: 'diagnostics', label: 'Диагностика', mobileLabel: 'Поиск', icon: Stethoscope },
+  { id: 'specs', label: 'Карбюратор и тюнинг', mobileLabel: 'Карб', icon: BookOpen },
 ];
 
 function readJson<T>(key: string, fallback: T): T {
@@ -56,7 +58,8 @@ function readJson<T>(key: string, fallback: T): T {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('diagram');
-  const [selectedHoseId, setSelectedHoseId] = useState<string | null>('H2'); // Highlight yellow Boost Sensor branch immediately!
+  const [activeSchema, setActiveSchema] = useState<SchemaId>('u223a');
+  const [selectedHoseId, setSelectedHoseId] = useState<string | null>('H2');
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(null);
   const [activeSubsystem, setActiveSubsystem] = useState<SubsystemId | 'all'>('all');
   const [calcOpen, setCalcOpen] = useState(false);
@@ -119,7 +122,9 @@ export default function App() {
   }, []);
 
   const handleJumpToDiagram = useCallback((hose: VacuumHose) => {
+    const preferredSchema = HOSE_SCHEMAS[hose.id]?.[0] ?? 'u223a';
     setActiveTab('diagram');
+    setActiveSchema(preferredSchema);
     setActiveSubsystem('all');
     setSelectedComponentId(null);
     setSelectedHoseId(hose.id);
@@ -171,76 +176,64 @@ export default function App() {
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-[#F5F6F8] text-[#14181F]">
-      {/* Top Bar Contract: [Brand wordmark] — [4 single-line nav tabs] — [1 primary action] */}
-      <header className="flex shrink-0 items-center justify-between gap-4 border-b border-[#DCE1E8] bg-white px-4 py-2.5 lg:gap-8 lg:px-6">
-        <a
-          href="#top"
-          onClick={(e) => {
-            e.preventDefault();
-            setActiveTab('diagram');
-          }}
-          className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-[#14181F] lg:text-lg"
-        >
-          Primera GA16DS
-        </a>
+      {/* Top Bar with Android/iOS safe-area inset so nothing touches clock, signal or battery */}
+      <header className="safe-top safe-x shrink-0 border-b border-[#DCE1E8] bg-white">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 lg:gap-8 lg:px-6">
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              setActiveTab('diagram');
+            }}
+            className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-[#14181F] lg:text-lg"
+          >
+            Primera GA16DS
+          </a>
 
-        <nav className="hidden items-center gap-6 md:flex">
-          {NAV_ITEMS.map((item) => {
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`relative shrink-0 whitespace-nowrap py-1 text-sm font-semibold transition-colors ${
-                  active ? 'text-[#14181F]' : 'text-[#64748B] hover:text-[#14181F]'
-                }`}
-              >
-                {item.label}
-                {active && (
-                  <span className="absolute right-0 -bottom-[11px] left-0 h-[2px] bg-[#14181F]" />
-                )}
-              </button>
-            );
-          })}
-        </nav>
+          <nav className="hidden items-center gap-6 md:flex">
+            {NAV_ITEMS.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`relative shrink-0 whitespace-nowrap py-1 text-sm font-semibold transition-colors ${
+                    active ? 'text-[#14181F]' : 'text-[#64748B] hover:text-[#14181F]'
+                  }`}
+                >
+                  {item.label}
+                  {active && (
+                    <span className="absolute right-0 -bottom-[11px] left-0 h-[2px] bg-[#14181F]" />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
 
-        <button
-          type="button"
-          onClick={() => setCalcOpen(true)}
-          className="shrink-0 whitespace-nowrap rounded-lg bg-[#14181F] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#27303F] lg:px-4"
-        >
-          Подбор шлангов
-        </button>
+          <button
+            type="button"
+            onClick={() => setCalcOpen(true)}
+            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#14181F] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#27303F] lg:px-4"
+          >
+            <Calculator className="h-3.5 w-3.5" />
+            <span className="sm:hidden">Шланги</span>
+            <span className="hidden sm:inline">Подбор шлангов</span>
+          </button>
+        </div>
       </header>
 
-      {/* Mobile scrollable navigation row */}
-      <nav className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[#DCE1E8] bg-white px-3 py-1.5 md:hidden">
-        {NAV_ITEMS.map((item) => {
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveTab(item.id)}
-              className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                active ? 'bg-[#14181F] text-white' : 'text-[#4B5563] hover:bg-[#F1F3F6]'
-              }`}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </nav>
-
       {/* Main Content Area */}
-      <main className="min-h-0 flex-1 overflow-hidden">
+      <main className="safe-x min-h-0 flex-1 overflow-hidden">
         {(activeTab === 'diagram' || activeTab === 'assembly') && (
           <div className="flex h-full flex-col lg:flex-row">
-            <div className="relative h-[56%] min-h-[300px] w-full flex-1 lg:h-full">
+            <div className="relative h-[54%] min-h-[260px] w-full flex-1 lg:h-full">
               <InteractiveDiagramView
                 mode={activeTab === 'assembly' ? 'assembly' : 'explore'}
+                activeSchema={activeSchema}
+                onChangeSchema={setActiveSchema}
                 selectedHoseId={selectedHoseId}
+                selectedComponentId={selectedComponentId}
                 activeSubsystem={activeSubsystem}
                 onSelectHose={handleSelectHose}
                 onSelectComponent={(cid) => handleSelectComponent(cid)}
@@ -256,7 +249,7 @@ export default function App() {
               />
             </div>
 
-            <aside className="h-[44%] w-full shrink-0 border-t border-[#DCE1E8] bg-white lg:h-full lg:w-[375px] lg:border-t-0 lg:border-l">
+            <aside className="h-[46%] w-full shrink-0 border-t border-[#DCE1E8] bg-white lg:h-full lg:w-[385px] lg:border-t-0 lg:border-l">
               {activeTab === 'assembly' ? (
                 <AssemblySidebar
                   assembledHoseIds={assembledHoseIds}
@@ -275,6 +268,7 @@ export default function App() {
                   selectedHoseId={selectedHoseId}
                   selectedComponentId={selectedComponentId}
                   activeSubsystem={activeSubsystem}
+                  activeSchema={activeSchema}
                   hoseStatuses={hoseStatuses}
                   onSelectHose={handleSelectHose}
                   onSelectComponent={handleSelectComponent}
@@ -282,6 +276,10 @@ export default function App() {
                     setActiveSubsystem(sub);
                     setSelectedHoseId(null);
                     setSelectedComponentId(null);
+                  }}
+                  onJumpToSchema={(sid) => {
+                    setActiveTab('diagram');
+                    setActiveSchema(sid);
                   }}
                   onSetHoseStatus={handleSetHoseStatus}
                 />
@@ -309,6 +307,38 @@ export default function App() {
           </Suspense>
         )}
       </main>
+
+      {/* Thumb-friendly Bottom Navigation for Phones (keeps top status bar completely uncluttered) */}
+      <nav
+        aria-label="Основная навигация"
+        className="safe-bottom safe-x shrink-0 border-t border-[#DCE1E8] bg-white md:hidden"
+      >
+        <div className="grid grid-cols-4">
+          {NAV_ITEMS.map((item) => {
+            const active = activeTab === item.id;
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`flex min-h-[54px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-semibold transition-colors ${
+                  active ? 'text-[#14181F]' : 'text-[#64748B] active:bg-[#F5F6F8]'
+                }`}
+              >
+                <span
+                  className={`flex h-6 w-11 items-center justify-center rounded-full transition-colors ${
+                    active ? 'bg-[#14181F] text-white' : ''
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="truncate">{item.mobileLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {calcOpen && (
         <Suspense fallback={null}>

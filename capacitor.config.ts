@@ -8,8 +8,15 @@ const config: CapacitorConfig = {
     androidScheme: 'https',
   },
   android: {
-    backgroundColor: '#F5F6F8',
+    backgroundColor: '#FFFFFF',
     allowMixedContent: false,
+  },
+  plugins: {
+    SystemBars: {
+      insetsHandling: 'css',
+      initialViewportFitValueHint: 'cover',
+      style: 'LIGHT',
+    },
   },
 };
 

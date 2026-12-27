@@ -200,3 +200,94 @@ export const DIAGRAM_HOTSPOTS: DiagramHotspot[] = [
   { componentId: 'tee_right', label: 'Тройник 14960', x: 552, y: 214, w: 28, h: 26, accent: '#2563EB' },
   { componentId: 'canister', label: 'Адсорбер 14950 (4)', x: 806, y: 168, w: 102, h: 128, accent: '#7C3AED' },
 ];
+
+// === Unified 3-schema registry ===
+export type SchemaId = 'u223a' | 'logic' | 'eccs';
+
+export interface SchemaPin {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  color: string;
+  hoseId?: string;
+  componentId?: string;
+}
+
+export interface SchemaMeta {
+  id: SchemaId;
+  shortLabel: string;
+  title: string;
+  image: string;
+  width: number;
+  height: number;
+  description: string;
+}
+
+export const SCHEMAS: Record<SchemaId, SchemaMeta> = {
+  u223a: {
+    id: 'u223a',
+    shortLabel: 'FAST U223A',
+    title: 'Каталожная схема Nissan FAST U223A 0003',
+    image: 'assets/aistudio/image_97292faa.png',
+    width: 960,
+    height: 504,
+    description: 'Точные заводские номера, длины трубок в миллиметрах и расположение тройников 14960.',
+  },
+  logic: {
+    id: 'logic',
+    shortLabel: 'Общая (GIW)',
+    title: 'Цветная принципиальная схема трубок (GIW / ЭНИКО ТСО)',
+    image: 'assets/aistudio/pipes_ga16ds_52fab454.png',
+    width: 1019,
+    height: 593,
+    description: 'Наглядная логика подключения: ВУТ, фильтр «зима/лето», TVV, A.I.V., EGR/BPT, датчик разрежения и 4+1 трубка адсорбера.',
+  },
+  eccs: {
+    id: 'eccs',
+    shortLabel: 'ECCS + EGR',
+    title: 'Схема «Модели с катализатором и E.G.R.»',
+    image: 'assets/aistudio/934019u-960_037d83ee.jpg',
+    width: 818,
+    height: 614,
+    description: 'Русская сервисная схема со всеми электроклапанами карбюратора, ЭБУ E.C.C., датчиками, катализатором и компенсатором ХХ.',
+  },
+};
+
+// Pixel-verified clickable zones on pipes_ga16ds_52fab454.png (1019 x 593)
+export const LOGIC_SCHEMA_PINS: SchemaPin[] = [
+  { id: 'lg_zl', label: 'Заслонка зима/лето', x: 78, y: 42, w: 80, h: 48, color: '#0284C7', hoseId: 'T_AIR_ZL' },
+  { id: 'lg_comp', label: 'Компенсатор ХХ', x: 160, y: 46, w: 72, h: 44, color: '#0EA5E9', hoseId: 'T_AIR_COMP' },
+  { id: 'lg_wut', label: 'ВУТ (Ø10 мм)', x: 14, y: 266, w: 94, h: 90, color: '#DC2626', hoseId: 'T_WUT' },
+  { id: 'lg_tvv', label: 'TVV (термоклапан)', x: 204, y: 274, w: 74, h: 66, color: '#15803D', hoseId: 'T_TVV' },
+  { id: 'lg_float', label: 'Вент. поплавк. (Ø6)', x: 326, y: 242, w: 66, h: 52, color: '#A855F7', hoseId: 'H17' },
+  { id: 'lg_carb', label: 'Карбюратор Hitachi', x: 392, y: 190, w: 158, h: 130, color: '#2563EB', componentId: 'carburetor' },
+  { id: 'lg_sol_aiv', label: 'Э/м клапан (14956V)', x: 604, y: 222, w: 74, h: 78, color: '#F59E0B', componentId: 'solenoid_14956' },
+  { id: 'lg_bpt', label: 'Клапан BPT', x: 710, y: 246, w: 92, h: 48, color: '#10B981', hoseId: 'H7' },
+  { id: 'lg_egr', label: 'Клапан EGR', x: 734, y: 342, w: 88, h: 72, color: '#059669', hoseId: 'H8' },
+  { id: 'lg_can_tank', label: 'Из бензобака', x: 918, y: 40, w: 50, h: 54, color: '#475569', hoseId: 'T_EVAP_TANK' },
+  { id: 'lg_can', label: 'Адсорбер 14950 (4+1)', x: 874, y: 94, w: 120, h: 78, color: '#7C3AED', componentId: 'canister' },
+  { id: 'lg_aiv', label: 'Клапан A.I.V.', x: 848, y: 214, w: 146, h: 82, color: '#CA8A04', hoseId: 'T_AIV_AIR' },
+  { id: 'lg_damper', label: '14958Q демпфер', x: 870, y: 346, w: 34, h: 36, color: '#F59E0B', hoseId: 'H2' },
+  { id: 'lg_boost', label: 'Датчик разрежения', x: 896, y: 318, w: 98, h: 66, color: '#EAB308', hoseId: 'H1' },
+];
+
+// Pixel-verified clickable zones on 934019u-960_037d83ee.jpg (818 x 614)
+export const ECCS_SCHEMA_PINS: SchemaPin[] = [
+  { id: 'ec_vac_eng', label: 'Вакуум. двиг. зима/лето', x: 184, y: 58, w: 62, h: 80, color: '#0284C7', hoseId: 'T_AIR_ZL' },
+  { id: 'ec_temp_air', label: 'Датчик темп. фильтра', x: 444, y: 110, w: 60, h: 46, color: '#0284C7', hoseId: 'T_AIR_ZL' },
+  { id: 'ec_comp', label: 'Компенсатор ХХ', x: 500, y: 118, w: 72, h: 36, color: '#0EA5E9', hoseId: 'T_AIR_COMP' },
+  { id: 'ec_bpt', label: 'Клапан B.P.T.', x: 186, y: 244, w: 54, h: 64, color: '#10B981', hoseId: 'H7' },
+  { id: 'ec_egr', label: 'Клапан E.G.R.', x: 244, y: 312, w: 60, h: 66, color: '#059669', hoseId: 'H8' },
+  { id: 'ec_sol_evap', label: 'Э/к конт. и EGR (14956V)', x: 332, y: 242, w: 46, h: 52, color: '#F59E0B', componentId: 'solenoid_14956' },
+  { id: 'ec_carb', label: 'Карбюратор и э/клапаны', x: 344, y: 176, w: 102, h: 120, color: '#2563EB', componentId: 'carburetor' },
+  { id: 'ec_boost', label: 'Датчик + резервуар 14958Q', x: 506, y: 222, w: 54, h: 76, color: '#EAB308', hoseId: 'H1' },
+  { id: 'ec_sol_aiv', label: 'Э/к управления A.I.V.', x: 604, y: 194, w: 42, h: 62, color: '#CA8A04', hoseId: 'H3' },
+  { id: 'ec_aiv', label: 'Клапан A.I.V.', x: 668, y: 164, w: 76, h: 98, color: '#CA8A04', hoseId: 'T_AIV_AIR' },
+  { id: 'ec_dist', label: 'Трамблёр / ДПКВ', x: 166, y: 394, w: 56, h: 94, color: '#D97706', hoseId: 'T_DIST' },
+  { id: 'ec_can', label: 'Угольный контейнер', x: 278, y: 444, w: 68, h: 100, color: '#7C3AED', componentId: 'canister' },
+  { id: 'ec_tank', label: 'Из топливного бака', x: 346, y: 454, w: 62, h: 30, color: '#475569', hoseId: 'T_EVAP_TANK' },
+  { id: 'ec_heater', label: 'Нагреватель смеси', x: 396, y: 332, w: 56, h: 36, color: '#DC2626', componentId: 'manifold' },
+];
