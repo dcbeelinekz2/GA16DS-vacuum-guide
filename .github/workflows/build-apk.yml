@@ -14,21 +14,21 @@ jobs:
 
     steps:
       - name: Скачивание репозитория
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Настройка Node.js 22
-        uses: actions/setup-node@v4
+      - name: Настройка Node.js 24
+        uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Настройка Java 21 (JDK)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '21'
 
       - name: Настройка Android SDK и лицензий
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Установка зависимостей
         run: npm install
@@ -49,7 +49,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Копирование APK с понятным именем
         run: |
@@ -57,7 +57,7 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/Primera-GA16DS-debug.apk
 
       - name: Публикация APK в Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Primera-GA16DS-Android-APK
           path: release-apk/Primera-GA16DS-debug.apk
