@@ -349,7 +349,7 @@ export const SpecsView: React.FC = () => {
               <div className="mb-3 flex items-center gap-2">
                 <SlidersHorizontal className="h-4 w-4 text-[#2563EB]" />
                 <h3 className="text-sm font-bold text-[#14181F]">
-                  Зазоры и регулировки карбюратора Hitachi (DCZ306 / DCH-306)
+                  Зазоры и регулировки карбюратора Hitachi (GA16DS, 16010-)
                 </h3>
               </div>
               <div className="divide-y divide-[#EEF1F5]">

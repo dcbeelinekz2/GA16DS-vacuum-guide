@@ -644,6 +644,7 @@ export const InteractiveDiagramView: React.FC<InteractiveDiagramViewProps> = ({
                             stroke={hose.color}
                             strokeOpacity={isSelected || isHovered ? 1 : hose.userHighlighted ? 0.72 : 0.42}
                             strokeWidth={strokeW}
+                            strokeDasharray={hose.id === 'H3' ? '6 5' : undefined}
                             strokeLinecap="round"
                           />
                           {isSelected && (
